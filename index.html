@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zentroniq — Robotics Show &amp; Games</title>
+
+<!-- Fonts live in the  fonts  folder next to this file: no internet needed. -->
+<style>
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:400;font-display:block;
+  src:url("fonts/space-grotesk-latin-400-normal.woff2") format("woff2");}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:700;font-display:block;
+  src:url("fonts/space-grotesk-latin-700-normal.woff2") format("woff2");}
+@font-face{font-family:"Noto Sans Tamil";font-style:normal;font-weight:400;font-display:block;
+  src:url("fonts/noto-sans-tamil-tamil-400-normal.woff2") format("woff2");}
+@font-face{font-family:"Noto Sans Tamil";font-style:normal;font-weight:700;font-display:block;
+  src:url("fonts/noto-sans-tamil-tamil-700-normal.woff2") format("woff2");}
+</style>
+
+<style>
+/* ============================================================
+   EDIT QUICK GUIDE
+   - Text: search for  <span class="en">  (English) and  <span class="ta">  (Tamil)
+   - Prices: slide 5  (search PRICES)
+   - Stall number / timings: bottom bar (search STALL)
+   - Speed: --slide-ms and --lang-ms in :root, and the same two
+     numbers at the bottom of the page script
+   ============================================================ */
+
+:root{
+  --bg:#05060d;
+  --ink:#f2f6ff;
+  --muted:#8fa0c4;
+  --cyan:#15e3ff;
+  --magenta:#ff2d9b;
+  --lime:#9cff2e;
+  --amber:#ffc542;
+  --slide-ms:11000ms;
+  --lang-ms:2750ms;
+  --pad: 4.2vmin;
+  /* how far the video is dimmed behind the text: 0 = raw video, 1 = black */
+  --video-dim: .62;
+  /* slight softening so any text burnt into the footage does not fight
+     the headlines. Set to 0 for a perfectly sharp video. */
+  --video-blur: 2.5px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink)}
+
+body{
+  font-family:"Space Grotesk","Noto Sans Tamil",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  cursor:none;
+}
+
+/* Tamil text gets the Tamil face first */
+.ta{font-family:"Noto Sans Tamil","Space Grotesk",system-ui,sans-serif;}
+
+/* ---------- background ---------- */
+.bg,.grid,.scan,.blob,.vbg,.scrim{position:fixed;inset:0;pointer-events:none}
+
+/* ---------- VIDEO BACKGROUND ----------
+   Built for a 16:9 screen. Clips live in a folder named  videos
+   next to this file, named 1.mp4, 2.mp4, 3.mp4 ... (up to 12).
+   Use 16:9 clips so nothing gets cropped. Nothing else to edit.
+   .webm and .mov also work. If the folder is missing, the page
+   simply falls back to the gradient background.               */
+.vbg video{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:50% 50%;   /* full bleed, no bars */
+  filter:blur(var(--video-blur));transform:scale(1.04);  /* scale hides blurred edges */
+  opacity:0;transition:opacity 1.2s ease;
+}
+.vbg video.on{opacity:1}
+
+.scrim{
+  opacity:0;transition:opacity 1.2s ease;
+  background:
+    linear-gradient(180deg, rgba(5,6,13,.80) 0%, rgba(5,6,13,0) 18%, rgba(5,6,13,0) 82%, rgba(5,6,13,.85) 100%),
+    rgba(5,6,13,var(--video-dim));
+}
+body.has-video .scrim{opacity:1}
+body.has-video .quote,
+body.has-video h1,
+body.has-video h2,
+body.has-video .sub{text-shadow:0 .25vmin 2.4vmin rgba(0,0,0,.65)}
+/* calm the motion graphics down once real footage is behind them */
+body.has-video .grid{opacity:.22}
+body.has-video .scan{opacity:.14}
+body.has-video .bg{opacity:.25}
+
+.bg{
+  background:
+    radial-gradient(1200px 700px at 12% 8%,  rgba(21,227,255,.20), transparent 60%),
+    radial-gradient(1000px 700px at 88% 92%, rgba(255,45,155,.18), transparent 60%),
+    radial-gradient(900px 600px at 85% 10%,  rgba(156,255,46,.10), transparent 60%),
+    var(--bg);
+}
+
+.grid{
+  background-image:
+    linear-gradient(rgba(143,160,196,.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(143,160,196,.08) 1px, transparent 1px);
+  background-size:7vmin 7vmin;
+  mask-image:radial-gradient(circle at 50% 50%, #000 35%, transparent 85%);
+  animation:drift 28s linear infinite;
+}
+@keyframes drift{to{background-position:7vmin 7vmin,7vmin 7vmin}}
+
+.scan{
+  background:linear-gradient(180deg,transparent 0%,rgba(21,227,255,.16) 48%,rgba(21,227,255,.30) 50%,rgba(21,227,255,.16) 52%,transparent 100%);
+  height:28vmin;top:-28vmin;
+  animation:scan 7.5s cubic-bezier(.4,0,.2,1) infinite;
+  opacity:.55;
+}
+@keyframes scan{0%{transform:translateY(0)}100%{transform:translateY(135vh)}}
+
+/* ---------- stage ---------- */
+.stage{position:relative;height:100%;width:100%;display:grid;grid-template-rows:auto 1fr auto}
+
+/* ---------- top bar ---------- */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:var(--pad) var(--pad) 2vmin;gap:2vmin;
+  position:relative;z-index:2;
+}
+body.has-video .topbar{
+  background:linear-gradient(180deg,rgba(5,6,13,.78),rgba(5,6,13,0));
+}
+.live{
+  display:flex;align-items:center;gap:1.2vmin;
+  font-size:1.5vmin;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);
+  border:1px solid rgba(255,45,155,.35);border-radius:100px;padding:.9vmin 2vmin;
+}
+.live .ta{letter-spacing:.06em;text-transform:none}
+.live .bi{width:auto}
+.live > i{
+  width:1vmin;height:1vmin;border-radius:50%;background:var(--magenta);flex:none;
+  box-shadow:0 0 1.8vmin var(--magenta);animation:blink 1.6s ease-in-out infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+.langchip{
+  display:flex;align-items:center;gap:1vmin;
+  border:1px solid rgba(143,160,196,.3);border-radius:100px;
+  padding:.9vmin 2vmin;font-size:1.5vmin;letter-spacing:.2em;color:var(--muted);
+}
+.langchip i{width:.9vmin;height:.9vmin;border-radius:50%;background:var(--cyan);box-shadow:0 0 1.6vmin var(--cyan);font-style:normal}
+.langchip s{text-decoration:none;opacity:.35;transition:opacity .4s}
+body[data-lang="en"] .langchip s.l-en,
+body[data-lang="ta"] .langchip s.l-ta{opacity:1;color:var(--ink)}
+
+/* ---------- slides ---------- */
+.slides{position:relative}
+.slide{
+  position:absolute;inset:0;
+  padding:1vmin var(--pad);
+  display:grid;align-content:center;justify-items:center;text-align:center;
+  opacity:0;transform:translateY(3.5vmin) scale(.985);
+  /* leaving: fade straight out, no delay */
+  transition:opacity .40s ease 0s, transform .55s cubic-bezier(.2,.8,.2,1) 0s, visibility 0s linear .40s;
+  visibility:hidden;
+  pointer-events:none;
+}
+/* arriving: wait for the old slide to clear, then come in */
+.slide.active{
+  opacity:1;transform:none;visibility:visible;
+  transition:opacity .50s ease .42s, transform .70s cubic-bezier(.2,.8,.2,1) .42s, visibility 0s linear .42s;
+}
+
+/* ---------- bilingual swap ---------- */
+.bi{display:grid;width:100%}
+.bi > span{
+  grid-area:1/1;
+  align-self:center;justify-self:center;width:100%;
+  will-change:opacity,transform,filter;
+  backface-visibility:hidden;
+}
+/* the language leaving: out in .32s, starting immediately */
+body[data-lang="en"] .bi > .ta,
+body[data-lang="ta"] .bi > .en{
+  opacity:0;transform:translateY(-.30em) rotateX(34deg);filter:blur(9px);
+  visibility:hidden;
+  transition:opacity .32s ease 0s, transform .32s ease 0s, filter .32s ease 0s, visibility 0s linear .32s;
+}
+/* the language arriving: waits .34s so the two are never on screen together */
+body[data-lang="en"] .bi > .en,
+body[data-lang="ta"] .bi > .ta{
+  opacity:1;transform:none;filter:blur(0);
+  visibility:visible;
+  transition:opacity .42s ease .34s, transform .42s cubic-bezier(.2,.8,.2,1) .34s, filter .42s ease .34s, visibility 0s linear .34s;
+}
+
+/* ---------- type ---------- */
+.kicker{
+  font-size:2.1vmin;letter-spacing:.42em;text-transform:uppercase;color:var(--cyan);
+  margin-bottom:2.4vmin;
+}
+.kicker .ta{letter-spacing:.14em}
+
+h1{font-weight:700;font-size:11.5vmin;line-height:.95;letter-spacing:-.02em;text-transform:uppercase}
+h1 .ta{font-size:8.6vmin;text-transform:none;line-height:1.12}
+h2{font-weight:700;font-size:8vmin;line-height:1.02;letter-spacing:-.015em;text-transform:uppercase}
+h2 .ta{font-size:6.4vmin;text-transform:none;line-height:1.2}
+.sub{font-size:3.1vmin;color:var(--muted);line-height:1.35;margin-top:2.8vmin;font-weight:400}
+.sub .ta{font-size:2.9vmin}
+
+.glow{
+  background:linear-gradient(100deg,var(--cyan),#8ad5ff 35%,var(--magenta));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 3.5vmin rgba(21,227,255,.35));
+}
+
+/* ---------- quote slides ---------- */
+.qbar{
+  width:12vmin;height:.55vmin;border-radius:100px;margin-bottom:3.6vmin;
+  background:linear-gradient(90deg,var(--cyan),var(--magenta));
+  box-shadow:0 0 3vmin rgba(21,227,255,.5);
+}
+.quote{
+  font-weight:700;font-size:8vmin;line-height:1.06;letter-spacing:-.015em;max-width:88%;
+  text-transform:uppercase;
+}
+.quote .ta{font-size:6.2vmin;line-height:1.24;text-transform:none}
+
+/* ---------- games grid ---------- */
+.games{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:2.2vmin;
+  width:100%;margin-top:4.5vmin;
+}
+.card{
+  border:1px solid rgba(143,160,196,.22);border-radius:2.2vmin;
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
+  padding:3.2vmin 2vmin;text-align:center;
+  animation:rise .7s both;
+}
+.slide.active .card:nth-child(1){animation-delay:.15s}
+.slide.active .card:nth-child(2){animation-delay:.28s}
+.slide.active .card:nth-child(3){animation-delay:.41s}
+.slide.active .card:nth-child(4){animation-delay:.54s}
+@keyframes rise{from{opacity:0;transform:translateY(3vmin)}to{opacity:1;transform:none}}
+.card .shot{
+  display:none;width:100%;aspect-ratio:16/10;margin-bottom:2vmin;
+  border-radius:1.4vmin;overflow:hidden;background:rgba(255,255,255,.05);
+  border:1px solid rgba(143,160,196,.18);
+}
+.card.has-shot .shot{display:block}
+.card .shot img{width:100%;height:100%;object-fit:cover;display:block}
+/* no photo yet: the card is just the name, sized up and centred */
+.card:not(.has-shot){display:grid;place-items:center;min-height:17vmin}
+.card .nm{font-size:3.1vmin;line-height:1.1;text-transform:uppercase;letter-spacing:.01em}
+.card .nm .ta{font-size:2.7vmin;text-transform:none}
+.card .ds{font-size:1.85vmin;color:var(--muted);margin-top:1.3vmin;line-height:1.3;font-weight:400}
+
+/* ---------- PRICES ---------- */
+.prices{display:grid;grid-template-columns:repeat(3,1fr);gap:2.6vmin;width:100%;margin-top:4.5vmin}
+.price{
+  border-radius:2.4vmin;padding:4vmin 2vmin;text-align:center;
+  border:1px solid rgba(143,160,196,.22);
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));
+}
+.price.hot{border-color:var(--amber);box-shadow:0 0 6vmin rgba(255,197,66,.22) inset,0 0 3vmin rgba(255,197,66,.18)}
+.price .amt{font-size:8.5vmin;line-height:1;color:var(--amber)}
+.price.hot .amt{color:var(--lime)}
+.price .lbl{font-size:2.6vmin;margin-top:1.4vmin;text-transform:uppercase}
+.price .lbl .ta{font-size:2.3vmin;text-transform:none}
+.price .note{font-size:1.8vmin;color:var(--muted);margin-top:1vmin;font-weight:400}
+.tag{
+  display:inline-block;margin-bottom:1.6vmin;font-size:1.5vmin;letter-spacing:.24em;
+  text-transform:uppercase;color:#05060d;background:var(--lime);
+  border-radius:100px;padding:.5vmin 1.6vmin;
+}
+
+/* ---------- call to action ---------- */
+.cta{
+  margin-top:4.5vmin;display:inline-flex;align-items:center;gap:2vmin;
+  background:linear-gradient(100deg,var(--cyan),var(--magenta));
+  color:#05060d;border-radius:100px;padding:2.4vmin 5vmin;
+  font-size:3.4vmin;text-transform:uppercase;letter-spacing:.06em;
+  box-shadow:0 0 7vmin rgba(255,45,155,.45);
+  animation:pulse 2.2s ease-in-out infinite;
+}
+.cta .ta{text-transform:none}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+
+.arrows{display:flex;gap:1.2vmin;margin-top:3.5vmin}
+.arrows i{
+  width:1.5vmin;height:1.5vmin;border-right:.4vmin solid var(--cyan);border-bottom:.4vmin solid var(--cyan);
+  transform:rotate(45deg);animation:chev 1.4s ease-in-out infinite;
+}
+.arrows i:nth-child(2){animation-delay:.18s}
+.arrows i:nth-child(3){animation-delay:.36s}
+@keyframes chev{0%,100%{opacity:.25;transform:rotate(45deg) translate(0,0)}50%{opacity:1;transform:rotate(45deg) translate(.5vmin,.5vmin)}}
+
+/* ---------- bottom bar ---------- */
+.bottombar{padding:2.4vmin var(--pad) var(--pad);display:grid;gap:1.8vmin;position:relative;z-index:2}
+body.has-video .bottombar{
+  background:linear-gradient(180deg,rgba(5,6,13,0),rgba(5,6,13,.80) 35%,rgba(5,6,13,.92));
+}
+
+.ticker{
+  overflow:hidden;white-space:nowrap;
+  border-top:1px solid rgba(143,160,196,.18);
+  border-bottom:1px solid rgba(143,160,196,.18);
+  padding:1.3vmin 0;
+}
+.ticker div{display:inline-block;animation:slideLeft 26s linear infinite}
+.ticker span{font-size:1.9vmin;letter-spacing:.14em;color:var(--muted);padding:0 2.5vmin;text-transform:uppercase}
+.ticker span.ta{text-transform:none;letter-spacing:.02em;color:var(--cyan)}
+.ticker b{color:var(--magenta)}
+@keyframes slideLeft{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+.meta{display:flex;align-items:center;justify-content:space-between;gap:2vmin}
+/* STALL — edit the stall number and timings here */
+.meta .bit{font-size:2vmin;color:var(--muted);letter-spacing:.18em;text-transform:uppercase}
+.meta .bit b{color:var(--ink)}
+
+.dots{display:flex;gap:.7vmin}
+.dots i{width:2.8vmin;height:.5vmin;border-radius:100px;background:rgba(143,160,196,.25);overflow:hidden;position:relative}
+.dots i.on::after{
+  content:"";position:absolute;inset:0;background:var(--cyan);
+  transform-origin:left;animation:fill var(--fill-ms,var(--slide-ms)) linear forwards;
+}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* portrait safety net, in case the TV is rotated */
+@media (orientation:portrait){
+  .games{grid-template-columns:repeat(2,1fr)}
+  .prices{grid-template-columns:1fr}
+  h1{font-size:9vmin}
+}
+</style>
+</head>
+
+<body data-lang="en">
+
+<div class="bg"></div>
+<div class="vbg" id="vbg">
+  <video id="vA" muted playsinline loop preload="auto"></video>
+  <video id="vB" muted playsinline loop preload="auto"></video>
+</div>
+<div class="scrim"></div>
+<div class="grid"></div>
+<div class="scan"></div>
+
+<div class="stage">
+
+  <!-- ================= TOP BAR ================= -->
+  <header class="topbar">
+    <div class="live">
+      <i></i>
+      <span class="bi"><span class="en">Live now</span><span class="ta">இப்போது நேரடி</span></span>
+    </div>
+    <div class="langchip">
+      <i></i><s class="l-en">EN</s>/<s class="l-ta ta">தமிழ்</s>
+    </div>
+  </header>
+
+  <!-- ================= SLIDES ================= -->
+  <main class="slides">
+
+    <!-- 1 — HERO -->
+    <section class="slide active">
+      <div class="kicker bi">
+        <span class="en">Live at this expo</span>
+        <span class="ta">இந்த கண்காட்சியில் நேரடியாக</span>
+      </div>
+      <h1 class="bi glow">
+        <span class="en">Robotics Show<br>&amp; Games</span>
+        <span class="ta">ரோபோடிக்ஸ் ஷோ<br>&amp; விளையாட்டுகள்</span>
+      </h1>
+      <div class="sub bi">
+        <span class="en">Humanoids · Robodog · Drift racing · Planetarium</span>
+        <span class="ta">மனித உரு ரோபோக்கள் · ரோபோ நாய் · டிரிஃப்ட் பந்தயம் · கோளரங்கம்</span>
+      </div>
+      <div class="arrows"><i></i><i></i><i></i></div>
+    </section>
+
+    <!-- quote 1 -->
+    <section class="slide" data-ms="5600">
+      <div class="qbar"></div>
+      <div class="quote bi glow">
+        <span class="en">Experience the<br>real robots</span>
+        <span class="ta">உண்மையான ரோபோக்களை<br>அனுபவியுங்கள்</span>
+      </div>
+    </section>
+
+    <!-- 2 — HUMANOIDS + ROBODOG -->
+    <section class="slide">
+      <h2 class="bi">
+        <span class="en">Meet the <span class="glow">robots</span></span>
+        <span class="ta">எங்கள் <span class="glow">ரோபோக்களை</span> சந்தியுங்கள்</span>
+      </h2>
+      <div class="games">
+        <div class="card" data-img="r1">
+          <div class="shot"><img alt=""></div>
+          <div class="nm bi"><span class="en">R1 Humanoid</span><span class="ta">R1 மனித உரு ரோபோ</span></div>
+        </div>
+        <div class="card" data-img="g1">
+          <div class="shot"><img alt=""></div>
+          <div class="nm bi"><span class="en">G1 Humanoid</span><span class="ta">G1 மனித உரு ரோபோ</span></div>
+        </div>
+        <div class="card" data-img="zeno">
+          <div class="shot"><img alt=""></div>
+          <div class="nm bi"><span class="en">Zeno Humanoid</span><span class="ta">ஸீனோ மனித உரு ரோபோ</span></div>
+        </div>
+        <div class="card" data-img="robodog">
+          <div class="shot"><img alt=""></div>
+          <div class="nm bi"><span class="en">Robodog</span><span class="ta">ரோபோ நாய்</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- quote 2 -->
+    <section class="slide" data-ms="5600">
+      <div class="qbar"></div>
+      <div class="quote bi glow">
+        <span class="en">Shake hands<br>with a robot</span>
+        <span class="ta">ரோபோவுடன்<br>கை குலுக்குங்கள்</span>
+      </div>
+    </section>
+
+    <!-- 3 — BUMBLEBEE SUITS -->
+    <section class="slide">
+      <h1 class="bi glow">
+        <span class="en">Bumblebee<br>Suits</span>
+        <span class="ta">பம்பிள்பீ<br>சூட்கள்</span>
+      </h1>
+    </section>
+
+    <!-- quote 3 -->
+    <section class="slide" data-ms="5600">
+      <div class="qbar"></div>
+      <div class="quote bi glow">
+        <span class="en">Talk to a robot,<br>face to face</span>
+        <span class="ta">ரோபோவுடன்<br>நேருக்கு நேர் பேசுங்கள்</span>
+      </div>
+    </section>
+
+    <!-- 4 — RACING -->
+    <section class="slide">
+      <h2 class="bi">
+        <span class="en">Racing <span class="glow">zone</span></span>
+        <span class="ta">பந்தய <span class="glow">மண்டலம்</span></span>
+      </h2>
+      <div class="games" style="grid-template-columns:repeat(3,1fr)">
+        <div class="card" data-img="racing-simulator">
+          <div class="shot"><img alt=""></div>
+          <div class="nm bi"><span class="en">Racing Simulator</span><span class="ta">ரேசிங் சிமுலேட்டர்</span></div>
+        </div>
+        <div class="card" data-img="drift">
+          <div class="shot"><img alt=""></div>
+          <div class="nm bi"><span class="en">Drift RC Racing</span><span class="ta">டிரிஃப்ட் RC பந்தயம்</span></div>
+        </div>
+        <div class="card" data-img="rc-car">
+          <div class="shot"><img alt=""></div>
+          <div class="nm bi"><span class="en">RC Car</span><span class="ta">RC கார்</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- quote 4 -->
+    <section class="slide" data-ms="5600">
+      <div class="qbar"></div>
+      <div class="quote bi glow">
+        <span class="en">Walk with<br>the Robodog</span>
+        <span class="ta">ரோபோ நாயுடன்<br>நடந்து செல்லுங்கள்</span>
+      </div>
+    </section>
+
+    <!-- 5 — PLANETS -->
+    <section class="slide">
+      <h2 class="bi">
+        <span class="en">Experience the real<br><span class="glow">planets and Moon</span></span>
+        <span class="ta">உண்மையான <span class="glow">கோள்களையும் நிலவையும்</span><br>அனுபவியுங்கள்</span>
+      </h2>
+      <div class="games" style="grid-template-columns:repeat(2,1fr);max-width:76%">
+        <div class="card" data-img="planetarium">
+          <div class="shot"><img alt=""></div>
+          <div class="nm bi"><span class="en">Planetarium</span><span class="ta">கோளரங்கம்</span></div>
+        </div>
+        <div class="card" data-img="photo-booth">
+          <div class="shot"><img alt=""></div>
+          <div class="nm bi"><span class="en">Planets Photo Booth</span><span class="ta">கோள்கள் புகைப்பட பூத்</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- quote 5 -->
+    <section class="slide" data-ms="5600">
+      <div class="qbar"></div>
+      <div class="quote bi glow">
+        <span class="en">Drive like<br>a real driver</span>
+        <span class="ta">உண்மையான டிரைவர் போல்<br>ஓட்டுங்கள்</span>
+      </div>
+    </section>
+
+    <!-- 6 — TOKENS (add your prices here when you fix them) -->
+    <section class="slide">
+      <h2 class="bi">
+        <span class="en">Game <span class="glow">tokens</span></span>
+        <span class="ta">விளையாட்டு <span class="glow">டோக்கன்கள்</span></span>
+      </h2>
+      <div class="sub bi">
+        <span class="en">Available at our counter</span>
+        <span class="ta">எங்கள் கவுண்டரில் கிடைக்கும்</span>
+      </div>
+    </section>
+
+    <!-- quote 6 -->
+    <section class="slide" data-ms="5600">
+      <div class="qbar"></div>
+      <div class="quote bi glow">
+        <span class="en">Stand among<br>the planets</span>
+        <span class="ta">கோள்களுக்கு<br>நடுவே நில்லுங்கள்</span>
+      </div>
+    </section>
+
+    <!-- 7 — CTA -->
+    <section class="slide">
+      <h1 class="bi glow">
+        <span class="en">Come play<br>with us</span>
+        <span class="ta">வாருங்கள்<br>விளையாடுங்கள்</span>
+      </h1>
+      <div class="cta bi">
+        <span class="en">Visit our stall now →</span>
+        <span class="ta">இப்போதே எங்கள் அரங்கிற்கு வாருங்கள் →</span>
+      </div>
+      <div class="arrows"><i></i><i></i><i></i></div>
+    </section>
+
+  </main>
+
+  <!-- ================= BOTTOM BAR ================= -->
+  <footer class="bottombar">
+    <div class="ticker">
+      <div>
+        <span>R1 Humanoid</span><b>◆</b>
+        <span class="ta">R1 மனித உரு ரோபோ</span><b>◆</b>
+        <span>G1 Humanoid</span><b>◆</b>
+        <span class="ta">G1 மனித உரு ரோபோ</span><b>◆</b>
+        <span>Zeno Humanoid</span><b>◆</b>
+        <span class="ta">ஸீனோ மனித உரு ரோபோ</span><b>◆</b>
+        <span>Robodog</span><b>◆</b>
+        <span class="ta">ரோபோ நாய்</span><b>◆</b>
+        <span>Bumblebee Suits</span><b>◆</b>
+        <span class="ta">பம்பிள்பீ சூட்கள்</span><b>◆</b>
+        <span>Racing Simulator</span><b>◆</b>
+        <span class="ta">ரேசிங் சிமுலேட்டர்</span><b>◆</b>
+        <span>Drift RC Racing</span><b>◆</b>
+        <span class="ta">டிரிஃப்ட் RC பந்தயம்</span><b>◆</b>
+        <span>RC Car</span><b>◆</b>
+        <span class="ta">RC கார்</span><b>◆</b>
+        <span>Planetarium</span><b>◆</b>
+        <span class="ta">கோளரங்கம்</span><b>◆</b>
+        <span>Planets Photo Booth</span><b>◆</b>
+        <span class="ta">கோள்கள் புகைப்பட பூத்</span><b>◆</b>
+        <!-- second copy keeps the scroll seamless -->
+        <span>R1 Humanoid</span><b>◆</b>
+        <span class="ta">R1 மனித உரு ரோபோ</span><b>◆</b>
+        <span>G1 Humanoid</span><b>◆</b>
+        <span class="ta">G1 மனித உரு ரோபோ</span><b>◆</b>
+        <span>Zeno Humanoid</span><b>◆</b>
+        <span class="ta">ஸீனோ மனித உரு ரோபோ</span><b>◆</b>
+        <span>Robodog</span><b>◆</b>
+        <span class="ta">ரோபோ நாய்</span><b>◆</b>
+        <span>Bumblebee Suits</span><b>◆</b>
+        <span class="ta">பம்பிள்பீ சூட்கள்</span><b>◆</b>
+        <span>Racing Simulator</span><b>◆</b>
+        <span class="ta">ரேசிங் சிமுலேட்டர்</span><b>◆</b>
+        <span>Drift RC Racing</span><b>◆</b>
+        <span class="ta">டிரிஃப்ட் RC பந்தயம்</span><b>◆</b>
+        <span>RC Car</span><b>◆</b>
+        <span class="ta">RC கார்</span><b>◆</b>
+        <span>Planetarium</span><b>◆</b>
+        <span class="ta">கோளரங்கம்</span><b>◆</b>
+        <span>Planets Photo Booth</span><b>◆</b>
+        <span class="ta">கோள்கள் புகைப்பட பூத்</span><b>◆</b>
+      </div>
+    </div>
+    <div class="meta">
+      <!-- STALL: put your stall number / timings here when you have them -->
+      <div class="bit"></div>
+      <div class="dots" id="dots"></div>
+      <div class="bit">zentroniq.in &nbsp;·&nbsp; <b>+91 79076 39136</b></div>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  /* ---- timings: keep these equal to --slide-ms / --lang-ms in the CSS ---- */
+  var SLIDE_MS = 11000;
+  var LANG_MS  = 2750;
+
+  /* ---- background video -------------------------------------------
+     Built for a 16:9 screen. Clips go in a folder named  videos  next
+     to this file, named 1.mp4, 2.mp4, 3.mp4 ... (up to 12).
+     .webm and .mov work too. Leave VIDEO_FILES empty for auto-detect,
+     or list exact paths: var VIDEO_FILES = ['videos/show.mp4'];      */
+  var VIDEO_FILES  = [];
+  var VIDEO_FOLDER = 'videos/';
+  var VIDEO_MAX    = 12;
+  var VIDEO_EXTS   = ['mp4','webm','mov'];
+
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var dotsEl = document.getElementById('dots');
+  var i = 0, langTimer = null, slideTimer = null;
+
+  var clips = [], clipAt = 0, layerAt = 0;
+  var layers = [document.getElementById('vA'), document.getElementById('vB')];
+
+  layers.forEach(function(v){
+    v.muted = true; v.defaultMuted = true; v.loop = true;
+    v.playsInline = true;
+    v.setAttribute('muted','');
+    v.setAttribute('playsinline','');
+    v.setAttribute('webkit-playsinline','');
+  });
+
+  function tryPlay(v){
+    var pr = v.play();
+    if(pr && pr.catch) pr.catch(function(){});
+  }
+
+  /* some Android builds refuse autoplay until the screen is touched once */
+  ['click','touchstart','keydown'].forEach(function(ev){
+    document.addEventListener(ev, function(){
+      layers.forEach(function(v){ if(v.getAttribute('src')) tryPlay(v); });
+    }, {passive:true});
+  });
+
+  function goodVideo(){
+    document.body.classList.add('has-video');
+  }
+
+  function setBg(){
+    if(!clips.length) return;
+    var curr = layers[layerAt], next = layers[layerAt ^ 1];
+    if(clips.length === 1){
+      if(!curr.classList.contains('on') && !next.classList.contains('on')){
+        next.src = clips[0]; tryPlay(next); next.classList.add('on'); layerAt ^= 1;
+      }
+      return;                              /* one clip: just let it loop */
+    }
+    next.src = clips[clipAt++ % clips.length];
+    tryPlay(next);
+    next.classList.add('on');
+    curr.classList.remove('on');
+    layerAt ^= 1;
+  }
+
+  /* --- find which files are actually there --- */
+  function testSrc(src){
+    return new Promise(function(res){
+      var t = document.createElement('video'), done = false;
+      t.muted = true; t.preload = 'metadata';
+      function end(ok){ if(done) return; done = true; t.removeAttribute('src'); res(ok); }
+      t.addEventListener('loadedmetadata', function(){ end(true); });
+      t.addEventListener('error', function(){ end(false); });
+      setTimeout(function(){ end(false); }, 4000);
+      t.src = src;
+    });
+  }
+
+  function scanFrom(n){
+    if(n > VIDEO_MAX) return;
+    var e = 0;
+    (function nextExt(){
+      if(e >= VIDEO_EXTS.length) return;   /* no file at this number: stop here */
+      var src = VIDEO_FOLDER + n + '.' + VIDEO_EXTS[e++];
+      testSrc(src).then(function(ok){
+        if(!ok) return nextExt();
+        clips.push(src);
+        if(clips.length === 1){ goodVideo(); setBg(); }
+        scanFrom(n + 1);
+      });
+    })();
+  }
+
+  if(VIDEO_FILES.length){
+    clips = VIDEO_FILES.slice();
+    goodVideo();
+    setBg();
+  } else {
+    scanFrom(1);
+    /* if probing came back empty (some devices block it when the page is
+       opened straight off the filesystem) attach the first clip anyway and
+       let the player itself decide */
+    setTimeout(function(){
+      if(clips.length) return;
+      var src = VIDEO_FOLDER + '1.mp4', v = layers[0];
+      v.addEventListener('playing', function(){
+        clips = [src]; layerAt = 0;
+        goodVideo(); v.classList.add('on');
+      }, {once:true});
+      v.addEventListener('loadeddata', function(){
+        clips = [src]; layerAt = 0;
+        goodVideo(); v.classList.add('on');
+      }, {once:true});
+      v.src = src;
+      tryPlay(v);
+    }, 2600);
+  }
+
+  /* one progress dot per slide */
+  slides.forEach(function(){ dotsEl.appendChild(document.createElement('i')); });
+  var dots = Array.prototype.slice.call(dotsEl.children);
+
+  function paintDots(){
+    dots.forEach(function(d,n){
+      d.classList.remove('on');
+      if(n === i){ void d.offsetWidth; d.style.setProperty('--fill-ms', durOf(i) + 'ms'); d.classList.add('on'); }
+    });
+  }
+
+  function startLangCycle(){
+    clearInterval(langTimer);
+    document.body.dataset.lang = 'en';
+    langTimer = setInterval(function(){
+      document.body.dataset.lang = document.body.dataset.lang === 'en' ? 'ta' : 'en';
+    }, LANG_MS);
+  }
+
+  function show(n){
+    slides[i].classList.remove('active');
+    i = (n + slides.length) % slides.length;
+    slides[i].classList.add('active');
+    paintDots();
+    startLangCycle();
+    setBg();
+  }
+
+  function durOf(n){ return parseInt(slides[n].getAttribute('data-ms'), 10) || SLIDE_MS; }
+
+  function run(){
+    clearTimeout(slideTimer);
+    slideTimer = setTimeout(function(){ show(i + 1); run(); }, durOf(i));
+  }
+
+  paintDots();
+  startLangCycle();
+  run();
+
+  /* keep the Android screen awake */
+  function keepAwake(){
+    if('wakeLock' in navigator){
+      navigator.wakeLock.request('screen').catch(function(){});
+    }
+  }
+  keepAwake();
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible') keepAwake();
+  });
+
+  /* tap anywhere to go fullscreen; swipe or arrow keys to jump slides */
+  document.addEventListener('click', function(){
+    var el = document.documentElement;
+    if(!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(function(){});
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight'){ show(i + 1); run(); }
+    if(e.key === 'ArrowLeft'){ show(i - 1); run(); }
+  });
+  var x0 = null;
+  document.addEventListener('touchstart', function(e){ x0 = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0;
+    if(Math.abs(dx) > 60){ show(i + (dx < 0 ? 1 : -1)); run(); }
+    x0 = null;
+  }, {passive:true});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+Put your photos here, named:
+
+r1.jpg
+g1.jpg
+zeno.jpg
+robodog.jpg
+racing-simulator.jpg
+drift.jpg
+rc-car.jpg
+planetarium.jpg
+photo-booth.jpg
+
+.png .jpeg .webp also work. Landscape photos look best (16:10).
+Any photo you do not add is simply skipped - that card shows the name only.
