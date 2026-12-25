@@ -300,6 +300,17 @@ body.has-video .bottombar{
   background:linear-gradient(180deg,rgba(5,6,13,0),rgba(5,6,13,.80) 35%,rgba(5,6,13,.92));
 }
 
+/* ---------- INVITE banner: stays on screen on every slide, never swaps ---------- */
+.invite{
+  justify-self:center;text-align:center;max-width:100%;
+  background:linear-gradient(100deg,var(--cyan),var(--magenta));
+  color:var(--bg);border-radius:100px;padding:1.4vmin 6vmin 1.2vmin;
+  box-shadow:0 0 5vmin rgba(255,45,155,.4);
+}
+.invite .ta{display:block;font-weight:700;font-size:4.8vmin;line-height:1.35}
+.invite .en{display:block;font-weight:700;font-size:1.9vmin;letter-spacing:.2em;text-transform:uppercase}
+@media (orientation:portrait){ .invite{border-radius:4vmin} }
+
 .ticker{
   overflow:hidden;white-space:nowrap;
   border-top:1px solid rgba(143,160,196,.18);
@@ -535,6 +546,11 @@ body.has-video .bottombar{
 
   <!-- ================= BOTTOM BAR ================= -->
   <footer class="bottombar">
+    <!-- INVITE: always visible. Edit the wording here -->
+    <div class="invite">
+      <span class="ta" lang="ta">உள்ளே வாருங்கள், ரோபோக்களை சந்தியுங்கள்!</span>
+      <span class="en">Come inside and meet the robots</span>
+    </div>
     <div class="ticker">
       <div>
         <span>R1 Humanoid</span><b>◆</b>
