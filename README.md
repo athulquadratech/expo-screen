@@ -44,7 +44,6 @@ the Android screen and tap once for fullscreen.
 | How long each slide stays | `SLIDE_MS` near the bottom of the page script |
 | How fast English/Tamil swap | `LANG_MS`, same place |
 | How dark the video is | `--video-dim` at the top of the styles (0 = raw video, 1 = black) |
-| Video softening | `--video-blur`, same place — set to `0` for a perfectly sharp video |
 
 ## Photos
 

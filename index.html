@@ -40,9 +40,6 @@
   --pad: 4.2vmin;
   /* how far the video is dimmed behind the text: 0 = raw video, 1 = black */
   --video-dim: .62;
-  /* slight softening so any text burnt into the footage does not fight
-     the headlines. Set to 0 for a perfectly sharp video. */
-  --video-blur: 2.5px;
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
@@ -70,7 +67,6 @@ body{
 .vbg video{
   position:absolute;inset:0;width:100%;height:100%;
   object-fit:cover;object-position:50% 50%;   /* full bleed, no bars */
-  filter:blur(var(--video-blur));transform:scale(1.04);  /* scale hides blurred edges */
   opacity:0;transition:opacity 1.2s ease;
 }
 .vbg video.on{opacity:1}
@@ -105,9 +101,7 @@ body.has-video .bg{opacity:.25}
     linear-gradient(90deg, rgba(143,160,196,.08) 1px, transparent 1px);
   background-size:7vmin 7vmin;
   mask-image:radial-gradient(circle at 50% 50%, #000 35%, transparent 85%);
-  animation:drift 28s linear infinite;
 }
-@keyframes drift{to{background-position:7vmin 7vmin,7vmin 7vmin}}
 
 .scan{
   background:linear-gradient(180deg,transparent 0%,rgba(21,227,255,.16) 48%,rgba(21,227,255,.30) 50%,rgba(21,227,255,.16) 52%,transparent 100%);
@@ -175,22 +169,22 @@ body[data-lang="ta"] .langchip s.l-ta{opacity:1;color:var(--ink)}
 .bi > span{
   grid-area:1/1;
   align-self:center;justify-self:center;width:100%;
-  will-change:opacity,transform,filter;
+  will-change:opacity,transform;
   backface-visibility:hidden;
 }
 /* the language leaving: out in .32s, starting immediately */
 body[data-lang="en"] .bi > .ta,
 body[data-lang="ta"] .bi > .en{
-  opacity:0;transform:translateY(-.30em) rotateX(34deg);filter:blur(9px);
+  opacity:0;transform:translateY(-.30em) rotateX(34deg);
   visibility:hidden;
-  transition:opacity .32s ease 0s, transform .32s ease 0s, filter .32s ease 0s, visibility 0s linear .32s;
+  transition:opacity .32s ease 0s, transform .32s ease 0s, visibility 0s linear .32s;
 }
 /* the language arriving: waits .34s so the two are never on screen together */
 body[data-lang="en"] .bi > .en,
 body[data-lang="ta"] .bi > .ta{
-  opacity:1;transform:none;filter:blur(0);
+  opacity:1;transform:none;
   visibility:visible;
-  transition:opacity .42s ease .34s, transform .42s cubic-bezier(.2,.8,.2,1) .34s, filter .42s ease .34s, visibility 0s linear .34s;
+  transition:opacity .42s ease .34s, transform .42s cubic-bezier(.2,.8,.2,1) .34s, visibility 0s linear .34s;
 }
 
 /* ---------- type ---------- */
@@ -600,7 +594,7 @@ body.has-video .bottombar{
       <!-- STALL: put your stall number / timings here when you have them -->
       <div class="bit"></div>
       <div class="dots" id="dots"></div>
-      <div class="bit">zentroniq.in &nbsp;·&nbsp; <b>+91 79076 39136</b></div>
+      <div class="bit">zentroniq.in &nbsp;·&nbsp; <b>+91 85899 42251</b></div>
     </div>
   </footer>
 
@@ -669,12 +663,35 @@ body.has-video .bottombar{
     layerAt ^= 1;
   }
 
-  /* --- find which files are actually there --- */
+  /* --- find which files are actually there ---
+     Online, each clip is downloaded ONCE, saved on the device and played
+     from there, so a slow connection cannot make it stutter. The animated
+     background shows until the first download finishes. */
+  var ONLINE = /^https?:$/.test(location.protocol) && 'caches' in window;
+
+  async function saved(src){
+    var store = await caches.open('expo-video');
+    var hit = await store.match(src);
+    var head = await fetch(src, {method:'HEAD', cache:'no-cache'}).catch(function(){ return null; });
+    if(head && head.status === 404) return null;
+    /* download when there is no copy, or the file on the server changed */
+    if(!hit || (head && head.ok && head.headers.get('etag') !== hit.headers.get('etag'))){
+      var res = await fetch(src, {cache:'no-cache'}).catch(function(){ return null; });
+      if(res && res.status === 200){
+        await store.put(src, res.clone()).catch(function(){});
+        hit = res;
+      }
+    }
+    return hit ? URL.createObjectURL(await hit.blob()) : null;
+  }
+
+  /* resolves to a playable address, or null if the clip is not there */
   function testSrc(src){
+    if(ONLINE) return saved(src).catch(function(){ return null; });
     return new Promise(function(res){
       var t = document.createElement('video'), done = false;
       t.muted = true; t.preload = 'metadata';
-      function end(ok){ if(done) return; done = true; t.removeAttribute('src'); res(ok); }
+      function end(ok){ if(done) return; done = true; t.removeAttribute('src'); res(ok ? src : null); }
       t.addEventListener('loadedmetadata', function(){ end(true); });
       t.addEventListener('error', function(){ end(false); });
       setTimeout(function(){ end(false); }, 4000);
@@ -688,9 +705,9 @@ body.has-video .bottombar{
     (function nextExt(){
       if(e >= VIDEO_EXTS.length) return;   /* no file at this number: stop here */
       var src = VIDEO_FOLDER + n + '.' + VIDEO_EXTS[e++];
-      testSrc(src).then(function(ok){
-        if(!ok) return nextExt();
-        clips.push(src);
+      testSrc(src).then(function(url){
+        if(!url) return nextExt();
+        clips.push(url);
         if(clips.length === 1){ goodVideo(); setBg(); }
         scanFrom(n + 1);
       });
@@ -707,7 +724,7 @@ body.has-video .bottombar{
        opened straight off the filesystem) attach the first clip anyway and
        let the player itself decide */
     setTimeout(function(){
-      if(clips.length) return;
+      if(clips.length || ONLINE) return;
       var src = VIDEO_FOLDER + '1.mp4', v = layers[0];
       v.addEventListener('playing', function(){
         clips = [src]; layerAt = 0;
@@ -760,6 +777,11 @@ body.has-video .bottombar{
   paintDots();
   startLangCycle();
   run();
+
+  /* lets the page itself reopen with no internet */
+  if('serviceWorker' in navigator && ONLINE){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
 
   /* keep the Android screen awake */
   function keepAwake(){
