@@ -136,6 +136,15 @@ body.has-video .topbar{
 }
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
 
+/* always on screen. Edit the wording in the top bar */
+.headline{
+  font-weight:700;font-size:5.4vmin;line-height:1.1;letter-spacing:.04em;text-align:center;
+  text-transform:uppercase;color:var(--amber);
+  border:.4vmin solid var(--amber);border-radius:100px;padding:1vmin 4vmin;
+  background:rgba(5,6,13,.7);
+}
+.topbar > .live,.topbar > .langchip{flex:none}
+
 .langchip{
   display:flex;align-items:center;gap:1vmin;
   border:1px solid rgba(143,160,196,.3);border-radius:100px;
@@ -358,6 +367,7 @@ body.has-video .bottombar{
       <i></i>
       <span class="bi"><span class="en">Live now</span><span class="ta">இப்போது நேரடி</span></span>
     </div>
+    <div class="headline">Real robots inside</div>
     <div class="langchip">
       <i></i><s class="l-en">EN</s>/<s class="l-ta ta">தமிழ்</s>
     </div>
